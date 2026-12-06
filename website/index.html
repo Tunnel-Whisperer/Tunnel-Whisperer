@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tunnel Whisperer — port-to-port bridges over HTTPS</title>
+  <meta name="description" content="Surgical, resilient connectivity for restrictive enterprise environments. Tunnel Whisperer creates port-to-port bridges across separated private networks, encapsulated in standard HTTPS to traverse firewalls, NAT, and Deep Packet Inspection.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0f24" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#3f51b5" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="https://tunnel-whisperer.io/">
+  <link rel="icon" href="/docs/assets/logo.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tunnel-whisperer.io/">
+  <meta property="og:site_name" content="Tunnel Whisperer">
+  <meta property="og:title" content="Tunnel Whisperer — port-to-port bridges over HTTPS">
+  <meta property="og:description" content="Surgical, resilient connectivity for restrictive enterprise environments. Grant ports, not networks — and keep your users' identities on your own server.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Tunnel Whisperer home">
+        <img src="/docs/assets/logo.svg" alt="" width="32" height="32">
+        <span>Tunnel Whisperer</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="/docs/">Docs</a></li>
+          <li><a href="/docs/getting-started/">Getting Started</a></li>
+          <li><a href="/docs/architecture/">Architecture</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+          <li><a href="https://github.com/Tunnel-Whisperer/Tunnel-Whisperer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="badges">
+            <span class="badge badge-alpha">Status: Alpha</span>
+            <span class="badge">Open source · MIT</span>
+          </p>
+          <h1 id="hero-title">Surgical, resilient connectivity for restrictive enterprise environments.</h1>
+          <p class="lead">Tunnel Whisperer creates <strong>port-to-port bridges</strong> across separated private networks, encapsulated in standard HTTPS to traverse firewalls, NAT, and Deep Packet Inspection.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="/docs/getting-started/">Get started</a>
+            <a class="btn btn-secondary" href="https://github.com/Tunnel-Whisperer/Tunnel-Whisperer">View on GitHub</a>
+            <a class="btn btn-secondary" href="https://github.com/Tunnel-Whisperer/Tunnel-Whisperer/releases/latest">Download</a>
+          </div>
+
+          <div class="install" role="group" aria-labelledby="install-title">
+            <div class="install-head">
+              <h2 id="install-title" class="install-title">Build from source <span class="muted">(Go 1.26+)</span></h2>
+              <button type="button" class="copy-btn" id="copy-btn" aria-describedby="copy-status">Copy</button>
+            </div>
+            <pre><code id="install-cmd">git clone https://github.com/Tunnel-Whisperer/Tunnel-Whisperer.git
+cd Tunnel-Whisperer
+make build      # → bin/tw</code></pre>
+            <p class="install-foot"><span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>Cross-compiling, Terraform for cloud relays and system services: <a href="/docs/getting-started/installation/">Installation guide</a>.</p>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="/docs/assets/icon.svg" alt="" width="320" height="320">
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" aria-labelledby="how-title">
+      <div class="container">
+        <h2 id="how-title">How it works</h2>
+        <p class="section-lead">Both server and client connect <strong>outbound</strong> to a lightweight relay VM on port 443. The relay admits tunnels by mutual TLS and never sees plaintext — it forwards encrypted streams between the two sides.</p>
+
+        <figure class="flow" aria-labelledby="flow-caption">
+          <ol class="flow-list">
+            <li class="node">
+              <span class="node-net">Client network</span>
+              <span class="node-title">tw client connect</span>
+              <span class="node-detail">Local ports, e.g. <code>:5432</code> <code>:3389</code></span>
+            </li>
+            <li class="link" aria-hidden="true">
+              <span class="link-arrow">→</span>
+              <span class="link-label">HTTPS :443<br>VLESS + XHTTP + mTLS</span>
+            </li>
+            <li class="node node-relay">
+              <span class="node-net">Public cloud</span>
+              <span class="node-title">Relay VM</span>
+              <span class="node-detail">Caddy :443 · mTLS gate<br>Xray (loopback, per-tenant)<br>Firewall: 80 + 443</span>
+            </li>
+            <li class="link" aria-hidden="true">
+              <span class="link-arrow">←</span>
+              <span class="link-label">HTTPS :443<br>VLESS + XHTTP + mTLS</span>
+            </li>
+            <li class="node">
+              <span class="node-net">Server network</span>
+              <span class="node-title">tw server start</span>
+              <span class="node-detail">SSH server <code>:2222</code><br>port forward → services</span>
+            </li>
+          </ol>
+          <div class="ssh-bar"><span>End-to-end SSH — client ⇄ server, carried over Xray; the relay is just a passthrough</span></div>
+          <figcaption id="flow-caption" class="visually-hidden">Client and server each connect outbound over HTTPS on port 443 to the relay VM. An SSH session runs end to end from client to server inside that transport, and the server forwards the granted ports to its services.</figcaption>
+        </figure>
+
+        <ul class="props">
+          <li><strong>Zero inbound ports</strong> — all connections are outbound to :443</li>
+          <li><strong>DPI resistant</strong> — traffic is indistinguishable from regular HTTPS</li>
+          <li><strong>One binary, three roles</strong> — relay, server, client</li>
+          <li><strong>Automatic reconnection</strong> — backoff from 2 s to 30 s max</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Why it's different -->
+    <section class="section section-alt" aria-labelledby="why-title">
+      <div class="container">
+        <h2 id="why-title">Why it's different</h2>
+        <p class="section-lead">Two design choices set Tunnel Whisperer apart from mesh VPNs like Tailscale, NetBird, and the rest.</p>
+        <div class="grid grid-2">
+          <article class="card card-feature">
+            <h3>Your users' identities never leave your server</h3>
+            <p>Authorization lives entirely in the on-prem server's <code>authorized_keys</code> — SSH public keys with per-user <code>permitopen</code> rules, re-read on every connection. No cloud or third-party control plane ever brokers or stores who your users are.</p>
+          </article>
+          <article class="card card-feature">
+            <h3>You grant ports, not networks</h3>
+            <p>A user is allowed exactly the <code>host:port</code> targets you specify — nothing else. There is no virtual network and no routable overlay: no subnet exposure, no lateral movement.</p>
+          </article>
+        </div>
+
+        <div class="table-wrap" role="region" aria-labelledby="cmp-caption" tabindex="0">
+          <table class="cmp">
+            <caption id="cmp-caption">Tunnel Whisperer compared with Tailscale and NetBird</caption>
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden">Property</span></th>
+                <th scope="col" class="tw-col">Tunnel Whisperer</th>
+                <th scope="col">Tailscale</th>
+                <th scope="col">NetBird</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Where user identity &amp; authz live</th>
+                <td class="tw-col"><strong>Only on your server</strong> (<code>authorized_keys</code>) — no external control plane</td>
+                <td>Coordination plane (SaaS; self-host via Headscale)</td>
+                <td>Management plane (SaaS or self-hosted)</td>
+              </tr>
+              <tr>
+                <th scope="row">Unit of access granted</th>
+                <td class="tw-col"><strong>A specific <code>host:port</code></strong></td>
+                <td>A device on the overlay, ACL-scoped (can include ports)</td>
+                <td>Peers/networks, policy-scoped</td>
+              </tr>
+              <tr>
+                <th scope="row">Creates a routable overlay network?</th>
+                <td class="tw-col"><strong>No</strong> — port forwards only</td>
+                <td>Yes (WireGuard mesh)</td>
+                <td>Yes (WireGuard mesh)</td>
+              </tr>
+              <tr>
+                <th scope="row">Default reachability</th>
+                <td class="tw-col"><strong>Only the exact ports you allow</strong></td>
+                <td>Tailnet devices per ACL</td>
+                <td>Peers/networks per policy</td>
+              </tr>
+              <tr>
+                <th scope="row">Relay/infra holds keys or sees traffic?</th>
+                <td class="tw-col"><strong>No</strong> — no creds, no CA signing keys, end-to-end SSH</td>
+                <td>Coordination plane holds node keys + ACLs; DERP relays carry encrypted WireGuard</td>
+                <td>Management/signal plane holds config</td>
+              </tr>
+              <tr>
+                <th scope="row">Transport</th>
+                <td class="tw-col">HTTPS (TLS 1.3 + VLESS/XHTTP) — survives DPI on <code>:443</code></td>
+                <td>WireGuard (UDP; TCP fallback via DERP)</td>
+                <td>WireGuard (UDP; relays)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Mesh VPNs are excellent at building a private network you join. Tunnel Whisperer is for the opposite need: exposing <strong>one service on one port to one person</strong>, across hostile networks. <a href="/docs/security/access-control/">How access control works</a></p>
+      </div>
+    </section>
+
+    <!-- Problem & use cases -->
+    <section class="section" aria-labelledby="problem-title">
+      <div class="container">
+        <h2 id="problem-title">The connectivity gap</h2>
+        <p class="section-lead">In Healthcare, Manufacturing and Finance, connectivity is blocked by rigid network policies.</p>
+        <div class="grid grid-3">
+          <article class="card">
+            <h3>Strict egress rules</h3>
+            <p>Firewalls block everything except port 443 (HTTPS). SSH, OpenVPN, and WireGuard are dropped.</p>
+          </article>
+          <article class="card">
+            <h3>Legacy devices</h3>
+            <p>MRI scanners, industrial PLCs, and old servers cannot install modern VPN clients.</p>
+          </article>
+          <article class="card">
+            <h3>DPI interference</h3>
+            <p>"Next-Gen" firewalls detect and kill non-web traffic even on port 443.</p>
+          </article>
+        </div>
+        <p class="bridge">Tunnel Whisperer wraps TCP traffic inside a genuine TLS-encrypted HTTPS stream using Xray's VLESS + XHTTP protocol. To the network, it looks like standard web traffic.</p>
+
+        <h3 class="sub-title" id="usecases-title">Use cases</h3>
+        <div class="grid grid-3" role="list" aria-labelledby="usecases-title">
+          <article class="card card-usecase" role="listitem">
+            <p class="kicker">Healthcare · DICOM/HL7</p>
+            <h4>Scanner to cloud AI</h4>
+            <p>Forward DICOM port 104 from a hospital scanner to a cloud AI platform — through a firewall that only allows HTTPS. The scanner sends to <code>localhost</code>; the tunnel delivers it.</p>
+          </article>
+          <article class="card card-usecase" role="listitem">
+            <p class="kicker">OT/IoT · Vendor support</p>
+            <h4>One maintenance port</h4>
+            <p>Give a vendor surgical access to a single maintenance port on a factory-floor PLC — without VPN, without inbound firewall rules, without exposing the rest of the network.</p>
+          </article>
+          <article class="card card-usecase" role="listitem">
+            <p class="kicker">Developer &amp; data science</p>
+            <h4>Notebook to on-prem DB</h4>
+            <p>Connect a cloud Jupyter notebook to an on-premise database behind a corporate firewall. Query <code>localhost:5432</code> as if the database were local.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security -->
+    <section class="section section-alt" aria-labelledby="security-title">
+      <div class="container">
+        <h2 id="security-title">Security, layer by layer</h2>
+        <p class="section-lead">Defense-in-depth with three independent layers: TLS 1.3 with mutual authentication, Xray VLESS + XHTTP, and Ed25519 SSH. Every connection is outbound-only, encrypted end-to-end, and scoped to the minimum required ports per user.</p>
+        <div class="grid grid-3">
+          <article class="card">
+            <h3>Blind relay</h3>
+            <p>The relay never sees plaintext application data. It stores no user credentials and no CA signing keys — only public CA certificates. Compromise does not expose user data.</p>
+          </article>
+          <article class="card">
+            <h3>Mutual-TLS gate</h3>
+            <p>A per-tenant CA-issued client certificate gates the relay at the TLS handshake. Connections without a trusted, matching certificate never reach a server's upstream. <a href="/docs/security/relay-authentication/">Relay authentication</a></p>
+          </article>
+          <article class="card">
+            <h3>End-to-end SSH</h3>
+            <p>An Ed25519 SSH session runs between client and server. The client pins the server's host key, so a malicious relay cannot man-in-the-middle it. No passwords. <a href="/docs/security/encryption/">Encryption</a></p>
+          </article>
+          <article class="card">
+            <h3>Per-user port lockdown</h3>
+            <p>Each user can only forward to explicitly allowed ports via <code>permitopen</code>. <code>authorized_keys</code> is re-read on every auth and forwarded channel: revocation is live, and deleting a user ends their sessions.</p>
+          </article>
+          <article class="card">
+            <h3>Locked-down relay SSH</h3>
+            <p>Relay SSH is tunnel-only by default: the firewall allows only 80/443 and <code>sshd</code> listens on loopback. Each enrolled server gets its own relay account with a forced command — no shell, no sudo.</p>
+          </article>
+          <article class="card">
+            <h3>Zero plaintext out</h3>
+            <p>Zero plaintext leaves the local network. Users are added and revoked without restarting the server. <a href="/docs/security/">Full security model</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Performance -->
+    <section class="section" aria-labelledby="perf-title">
+      <div class="container">
+        <h2 id="perf-title">Performance, measured honestly</h2>
+        <p class="section-lead">Tunnel Whisperer crosses a relay and wraps traffic in TLS so it passes firewalls that block WireGuard outright — this benchmark (<code>make bench</code>, real relay, server and client; medians of 3 runs) shows what that costs against pure SSH and SSH over WireGuard.</p>
+        <figure class="chart">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/docs/assets/bench-chart-dark.svg">
+            <img src="/docs/assets/bench-chart.svg" width="1432" height="380" loading="lazy" decoding="async" alt="Benchmark: pure SSH vs SSH over WireGuard vs SSH over Tunnel Whisperer — LAN throughput, file copy, latency, lossy-WAN parallel streams, CPU per copy, WAN latency. On a LAN, Tunnel Whisperer moves 0.97 Gbit/s single-stream against 3.64 for pure SSH and 1.20 for WireGuard.">
+          </picture>
+          <figcaption>On a LAN, tw moves 0.97 Gbit/s single-stream against 3.64 (pure SSH) and 1.20 (WireGuard) Gbit/s. <a href="/docs/reference/performance/">Full tables, environment and caveats</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="section section-alt cta-final" aria-labelledby="cta-title">
+      <div class="container">
+        <h2 id="cta-title">One relay, one server, one client</h2>
+        <p class="section-lead">Provision a relay, join a server with a spoken one-time code, invite a user, connect.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/docs/getting-started/">Get started</a>
+          <a class="btn btn-secondary" href="/docs/guides/multi-server-walkthrough/">Multi-server walkthrough</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <img src="/docs/assets/logo.svg" alt="" width="24" height="24">
+        <span>Tunnel Whisperer is released under the <a href="https://github.com/Tunnel-Whisperer/Tunnel-Whisperer/blob/main/LICENSE">MIT License</a>.</span>
+      </p>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="/docs/">Docs</a></li>
+          <li><a href="/docs/getting-started/">Getting Started</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+          <li><a href="https://github.com/Tunnel-Whisperer/Tunnel-Whisperer">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('copy-btn');
+      var status = document.getElementById('copy-status');
+      var text = document.getElementById('install-cmd').textContent;
+      btn.addEventListener('click', function () {
+        if (!navigator.clipboard) {
+          status.textContent = 'Clipboard not available — select the text to copy. ';
+          return;
+        }
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          status.textContent = 'Install commands copied. ';
+          setTimeout(function () { btn.textContent = 'Copy'; status.textContent = ''; }, 2000);
+        }, function (err) {
+          status.textContent = 'Copy failed: ' + err.message + ' ';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

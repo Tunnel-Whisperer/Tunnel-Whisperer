@@ -14,7 +14,7 @@
 
 Tunnel Whisperer creates **resilient, application-layer bridges** for specific ports across separated private networks. It encapsulates traffic in standard HTTPS to traverse firewalls, NAT, and Deep Packet Inspection (DPI).
 
-> **[Full Documentation](https://tunnel-whisperer.github.io/Tunnel-Whisperer)** — getting started, guides, architecture, API reference, and more.
+> **[Full Documentation](https://tunnel-whisperer.io/docs/)** — getting started, guides, architecture, API reference, and more.
 
 ---
 
@@ -97,7 +97,7 @@ Client Network                   Public Cloud                    Server Network
 - Per-user port lockdown via `permitopen` in `authorized_keys`
 - Automatic reconnection with gradual backoff (2s → 30s max)
 
-> See [Architecture Documentation](https://tunnel-whisperer.github.io/Tunnel-Whisperer/architecture/) for sequence diagrams, component views, and deployment details.
+> See [Architecture Documentation](https://tunnel-whisperer.io/docs/architecture/) for sequence diagrams, component views, and deployment details.
 
 ---
 
@@ -144,9 +144,9 @@ tw client connect
 ssh -p 2201 user@127.0.0.1             # you are on the server, through the relay
 ```
 
-> **Scaling out?** The relay is multi-tenant, and enrollment is live — adding a server never restarts the relay or interrupts the others. The [Multi-Server Walkthrough](https://tunnel-whisperer.github.io/Tunnel-Whisperer/guides/multi-server-walkthrough/) covers 1 relay, 2 servers, 2 clients across five machines — with step-by-step videos, how one client reaches *both* servers by switching kubectl-style contexts (`tw config use-context`), and the gotchas (modes are permanent per machine, port mappings are fixed at enrollment — delete + re-invite to change them, invite codes are single-use and short-lived). The whole thing, recorded live in a real topology (~3 min, silent):
+> **Scaling out?** The relay is multi-tenant, and enrollment is live — adding a server never restarts the relay or interrupts the others. The [Multi-Server Walkthrough](https://tunnel-whisperer.io/docs/guides/multi-server-walkthrough/) covers 1 relay, 2 servers, 2 clients across five machines — with step-by-step videos, how one client reaches *both* servers by switching kubectl-style contexts (`tw config use-context`), and the gotchas (modes are permanent per machine, port mappings are fixed at enrollment — delete + re-invite to change them, invite codes are single-use and short-lived). The whole thing, recorded live in a real topology (~3 min, silent):
 
-[![Multi-server walkthrough recording](docs/assets/multi-server-walkthrough.gif)](https://tunnel-whisperer.github.io/Tunnel-Whisperer/guides/multi-server-walkthrough/)
+[![Multi-server walkthrough recording](docs/assets/multi-server-walkthrough.gif)](https://tunnel-whisperer.io/docs/guides/multi-server-walkthrough/)
 
 Building from source requires **Go 1.26+**; **Terraform >= 1.0** only for cloud relay provisioning (`make build` → `bin/tw`). Terraform's provider cache lives outside the profile (`<config-dir>/cache/`), so relay bundles stay small.
 
@@ -180,7 +180,7 @@ Structured by role — with dynamic tab completion for contexts, users, and serv
 | `tw service install/start/stop/uninstall` | Native service (Linux systemd / Windows SCM / macOS launchd) |
 | `tw completion` | zsh completion with live object completion |
 
-> See [CLI Reference](https://tunnel-whisperer.github.io/Tunnel-Whisperer/reference/cli/) for details and flags.
+> See [CLI Reference](https://tunnel-whisperer.io/docs/reference/cli/) for details and flags.
 
 ---
 
@@ -199,7 +199,7 @@ Structured by role — with dynamic tab completion for contexts, users, and serv
 - **Dynamic keys** — add/revoke users without restarting the server (authorized_keys re-read on every auth and every forwarded channel; deleting a user ends their live sessions)
 - **SSH your way** — relay SSH is tunnel-only by default; `--ssh-open` deliberately opens port 22 for the relay admin key, closable later from the dashboard
 
-> See [Security Documentation](https://tunnel-whisperer.github.io/Tunnel-Whisperer/security/) for encryption details, access control, and compliance properties.
+> See [Security Documentation](https://tunnel-whisperer.io/docs/security/) for encryption details, access control, and compliance properties.
 
 ---
 
@@ -217,7 +217,7 @@ Structured by role — with dynamic tab completion for contexts, users, and serv
 
 ## Performance
 
-Measured with `make bench` on the e2e topology (real relay, real server, real client tunnel) — medians of 3 runs, server → client. The WAN column applies 30 ms RTT and 0.1 % loss split across client and server egress; tw's relay is modelled mid-path, not as an extra hop. At 1 stream all three transports are loss-bound to the same ≈0.03 Gbit/s (indistinguishable at three runs); the 4-stream column below is where a real difference shows up. Full tables, environment and the offload/loss caveats behind these numbers: [Performance](https://tunnel-whisperer.github.io/Tunnel-Whisperer/reference/performance/).
+Measured with `make bench` on the e2e topology (real relay, real server, real client tunnel) — medians of 3 runs, server → client. The WAN column applies 30 ms RTT and 0.1 % loss split across client and server egress; tw's relay is modelled mid-path, not as an extra hop. At 1 stream all three transports are loss-bound to the same ≈0.03 Gbit/s (indistinguishable at three runs); the 4-stream column below is where a real difference shows up. Full tables, environment and the offload/loss caveats behind these numbers: [Performance](https://tunnel-whisperer.io/docs/reference/performance/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-chart-dark.svg">

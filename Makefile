@@ -9,7 +9,7 @@ LDFLAGS := -X github.com/tunnelwhisperer/tw/internal/version.Version=$(VERSION)
 # once the system go is >= the go.mod toolchain directive.
 export GOTOOLCHAIN := auto
 
-.PHONY: build build-linux build-windows build-darwin build-all winres run clean proto e2e e2e-up e2e-down bench
+.PHONY: build build-linux build-windows build-darwin build-all winres run clean proto e2e e2e-up e2e-down bench site
 
 build:
 	@mkdir -p $(BIN_DIR)
@@ -77,3 +77,9 @@ bench: e2e-down e2e-up
 	cd ..; \
 	if [ -z "$$E2E_KEEP" ]; then $(MAKE) e2e-down; fi; \
 	exit $$status
+
+# Website for tunnel-whisperer.io: homepage at /, MkDocs docs at /docs/.
+site:
+	rm -rf _site
+	mkdocs build --strict --site-dir _site/docs
+	cp -r website/. _site/

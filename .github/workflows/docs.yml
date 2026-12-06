@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'docs/**'
+      - 'website/**'
+      - 'Makefile'
       - 'mkdocs.yml'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
@@ -37,13 +39,13 @@ jobs:
         # unpinned install can resolve a broken pair and fail --strict.
         run: pip install 'mkdocs==1.6.1' 'mkdocs-material==9.7.3' 'mkdocs-minify-plugin==0.8.0'
 
-      - name: Build docs
-        run: mkdocs build --strict
+      - name: Build site (homepage + docs)
+        run: make site
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site/
+          path: _site/
 
   deploy:
     needs: build

@@ -28,7 +28,7 @@ Hide
 Type@1ms "exit"
 Enter
 Sleep 1s
-Type@3ms `bash e2e/video/caption.sh "Done: 1 relay, 2 servers, 2 clients." "Full guide: Guides -> Multi-Server Walkthrough in the docs." "https://tunnel-whisperer.github.io/Tunnel-Whisperer/"`
+Type@3ms `bash e2e/video/caption.sh "Done: 1 relay, 2 servers, 2 clients." "Full guide: Guides -> Multi-Server Walkthrough in the docs." "https://tunnel-whisperer.io/docs/"`
 Enter
 Show
 Sleep 6s
