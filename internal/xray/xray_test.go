@@ -1,8 +1,24 @@
 package xray
 
 import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/xtls/xray-core/app/proxyman"
+	xrayserial "github.com/xtls/xray-core/infra/conf/serial"
+	"github.com/xtls/xray-core/transport/internet"
+	xraytls "github.com/xtls/xray-core/transport/internet/tls"
 
 	"github.com/tunnelwhisperer/tw/internal/config"
 )
@@ -122,5 +138,93 @@ func TestBuildClientConfigWiresDialerProxy(t *testing.T) {
 		if _, has := ss["sockopt"]; has {
 			t.Error("sockopt present without proxy")
 		}
+	}
+}
+
+// writeTestClientCert writes a self-signed cert/key pair to dir for config
+// builds that read certificateFile/keyFile from disk.
+func writeTestClientCert(t *testing.T, dir string) (certPath, keyPath string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "server1"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certPath = filepath.Join(dir, "client.crt")
+	keyPath = filepath.Join(dir, "client.key")
+	if err := os.WriteFile(certPath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return certPath, keyPath
+}
+
+// TestClientConfigSurvivesXrayCoreParse feeds the generated client config
+// through the linked xray-core's own JSON loader. An xray-core without mTLS
+// support silently maps "client-cert" to ENCIPHERMENT and never presents the
+// certificate, so the relay's client_auth gate refuses every connection.
+func TestClientConfigSurvivesXrayCoreParse(t *testing.T) {
+	certPath, keyPath := writeTestClientCert(t, t.TempDir())
+	cfg := config.XrayConfig{
+		RelayHost: "relay.example", RelayPort: 443,
+		UUID: "00000000-0000-0000-0000-000000000000", Path: "/tw/server1",
+		ClientCertPath: certPath, ClientKeyPath: keyPath,
+	}
+	raw, err := buildClientConfig(cfg, config.ClientConfig{ServerSSHPort: 2222}, 54001, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	coreCfg, err := xrayserial.LoadJSONConfig(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatalf("xray-core rejected the client config: %v", err)
+	}
+
+	var stream *internet.StreamConfig
+	for _, ob := range coreCfg.Outbound {
+		if ob.Tag != "to-relay" {
+			continue
+		}
+		inst, err := ob.SenderSettings.GetInstance()
+		if err != nil {
+			t.Fatal(err)
+		}
+		stream = inst.(*proxyman.SenderConfig).StreamSettings
+	}
+	if stream == nil {
+		t.Fatal("to-relay outbound has no stream settings")
+	}
+
+	if len(stream.SecuritySettings) != 1 {
+		t.Fatalf("got %d security settings, want 1", len(stream.SecuritySettings))
+	}
+	secInst, err := stream.SecuritySettings[0].GetInstance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tlsCfg, ok := secInst.(*xraytls.Config)
+	if !ok {
+		t.Fatalf("security settings are %T, want *tls.Config", secInst)
+	}
+	if len(tlsCfg.Certificate) != 1 {
+		t.Fatalf("got %d TLS certificates, want 1", len(tlsCfg.Certificate))
+	}
+	if got := tlsCfg.Certificate[0].Usage; got != xraytls.Certificate_MTLS_CLIENT_CERT {
+		t.Errorf("client certificate usage = %v, want MTLS_CLIENT_CERT", got)
 	}
 }

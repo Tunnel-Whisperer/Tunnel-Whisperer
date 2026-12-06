@@ -1,0 +1,7 @@
+# xray-core pinned below the fix (64fada32) because later commits drop the
+# mTLS client-cert usage TW needs (XTLS/Xray-core#6354, unmerged).
+# Not exploitable in TW: the MITM needs a hysteria or IP-addressed gRPC
+# outbound with an empty serverName and a CA pinned via pinnedPeerCertSha256.
+# TW dials xhttp only, always sets serverName, and never pins certificates.
+# Revisit when #6354 lands.
+GHSA-5wf9-h793-w73c
